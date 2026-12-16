@@ -1,6 +1,7 @@
 # Moving the release process off CocoaPods Trunk
 
-Status: agreed, not yet implemented
+Status: agreed; steps 0-2 implemented (this change). The downstream
+flutter-sdk work is not started.
 Drafted: 2026-12-02
 Owner: `@ZweWaiYanHtet`
 Scope: **this repository's release process only.** See [Out of scope](#out-of-scope) for
