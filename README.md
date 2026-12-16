@@ -4,7 +4,7 @@ iOS SDK for Pocket Change Pay (https://pay.pocket-change.jp).
 
 ## Document
 
-* https://docs.pokepay.jp/guidelines/app-sdk/swift.html
+* https://docs.pokepay.jp/guidelines/app-sdk/swift.html (access required)
 
 ## Usage
 
@@ -197,22 +197,41 @@ client.send(BankAPI.Terminal.Get()) { result in
 
 ## Installation
 
-### Carthage
+### Swift Package Manager
 
-```ruby
-github "pokepay/ios-sdk"
+In Xcode, choose **File → Add Package Dependencies…** and enter:
+
+```
+https://github.com/pokepay/ios-sdk.git
 ```
 
-### CocoaPods
+Or add it to a `Package.swift`:
+
+```swift
+.package(url: "https://github.com/pokepay/ios-sdk.git", from: "2.3.0")
+```
+
+### CocoaPods (frozen at 2.3.0)
+
+CocoaPods Trunk became read-only on 2026-12-02, so no version after 2.3.0 is
+published there. `pod 'Pokepay'` keeps resolving 2.3.0 and will never update:
 
 ```
 pod 'Pokepay'
 ```
 
+To take a newer version without moving to Swift Package Manager, point your
+`Podfile` at the git tag directly:
+
+```ruby
+pod 'Pokepay', :git => 'https://github.com/pokepay/ios-sdk.git', :tag => '2.4.0'
+```
+
 Pokepay depends on [APIKit](https://github.com/ishkawa/APIKit), whose podspec still
 declares a minimum deployment target of iOS 9.0. Xcode 26 and later refuse to build
 any target below iOS 15.0, so add the following to your `Podfile` to raise it for all
-pods:
+pods. This is not needed with Swift Package Manager, which takes the highest
+deployment target of the packages involved:
 
 ```ruby
 post_install do |installer|
