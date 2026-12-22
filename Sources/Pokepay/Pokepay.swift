@@ -27,6 +27,24 @@ public enum PokepayError: Error {
     case bleError(Error)
 }
 
+extension PokepayError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .invalidToken:
+            return "The token is not in a recognized Pokepay format."
+        // APIKit's own errors have no readable text. They occur when an app sends its own APIKit.Request.
+        case .requestError(is RequestError):
+            return "The request could not be created."
+        case .responseError(ResponseError.unacceptableStatusCode(let statusCode)):
+            return serverErrorDescription(message: "", statusCode: statusCode)
+        case .responseError(is ResponseError):
+            return "The server returned an unexpected response."
+        case .connectionError(let error), .requestError(let error), .responseError(let error), .bleError(let error):
+            return error.localizedDescription
+        }
+    }
+}
+
 public struct Pokepay {
 
     public struct Client {

@@ -38,3 +38,10 @@ public struct VeritransError: Codable {
     public let code: String
     public let message: String
 }
+
+func serverErrorDescription(message: String, statusCode: Int?) -> String {
+    guard message.isEmpty else { return message }
+    // bleScanToken passes 0 for errors that arrive in a JWT instead of as an HTTP error.
+    guard let statusCode = statusCode, statusCode != 0 else { return "The server returned an error." }
+    return "The server returned an error (HTTP \(statusCode))."
+}
