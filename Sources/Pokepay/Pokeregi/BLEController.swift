@@ -11,6 +11,30 @@ public enum BLEError : Error {
     case dataDecryptionError(Error)
 }
 
+extension BLEError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .peripheralIsGone:
+            return "The Bluetooth connection to the device was lost."
+        case .poweredOff:
+            return "Bluetooth is turned off."
+        case .notSupported:
+            return "This device does not support Bluetooth Low Energy."
+        case .discoveringError(let error):
+            return "Could not connect to the Bluetooth device. \(error.localizedDescription)"
+        case .readingError(let error):
+            return "Could not read from the Bluetooth device. \(error.localizedDescription)"
+        case .writingError(let error):
+            return "Could not write to the Bluetooth device. \(error.localizedDescription)"
+        // The wrapped Cypher.AESError has no readable text and can carry the shared key, so leave it out.
+        case .dataEncryptionError:
+            return "The data to send over Bluetooth could not be encrypted."
+        case .dataDecryptionError:
+            return "The data received over Bluetooth could not be decrypted."
+        }
+    }
+}
+
 class BLEController: NSObject {
 
     let kServiceUUIDPrefix = "3c46a55f-5890-0689-9025-e75f"

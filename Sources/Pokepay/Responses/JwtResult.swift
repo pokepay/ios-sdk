@@ -14,6 +14,15 @@ public enum JwtResultError : Error {
     case invalidConvertionError(String)
 }
 
+extension JwtResultError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .invalidConvertionError(let reason):
+            return "The server's response could not be read: \(reason)."
+        }
+    }
+}
+
 public struct JwtResult: Codable {
     public let data: String?
     public let error: String?

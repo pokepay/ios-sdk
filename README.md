@@ -183,9 +183,47 @@ client.send(BankAPI.Terminal.Get()) { result in
         default:
             print("Other unknown error.")
         }
-    case .failure:
+    case .failure(let error):
         // Other error, like network disconnected
-        print(result)
+        print(error.localizedDescription)
+    }
+}
+```
+
+`.responseError` wraps a different type for each API:
+
+| Client | Error type | Server's error data |
+|---|---|---|
+| `Pokepay.Client` | `BankAPIError` | `APIError` (`type`, `message`) |
+| `Pokepay.OAuthClient` | `OAuthAPIError` | `OAuthError` (`error`) |
+| `Pokepay.VeritransClient` | `VeritransAPIError` | `VeritransError` (`status`, `code`, `message`) |
+
+All three have the cases `clientError` (4xx), `serverError` (5xx), `unknownError` (any other status) and `invalidJSON` (the error response could not be decoded). A successful response that cannot be decoded gives a `DecodingError` instead.
+
+### Error messages
+
+`localizedDescription` returns readable text for `PokepayError` and the errors it wraps:
+
+| Error | `localizedDescription` |
+|---|---|
+| `connectionError` | The text from iOS, in the device's language (e.g. when offline) |
+| `BankAPIError`, `VeritransAPIError` | The server's `message`, unchanged |
+| `OAuthAPIError` | The server's `error`, unchanged. This is a code such as `invalid_grant`, not a sentence |
+| `invalidJSON` | The text from iOS for the decoding error |
+| `invalidToken`, `bleError` | A short English sentence from the SDK |
+
+The SDK does not translate these texts, so write your own for errors your users should act on. Veritrans messages in particular are in English: map `code` to your own text.
+
+```swift
+Pokepay.VeritransClient().send(request) { result in
+    switch result {
+    case .success(let token):
+        print(token)
+    case .failure(.responseError(VeritransAPIError.clientError(_, let error))):
+        // `cardErrorTexts` is your app's own [String: String], keyed by Veritrans error code.
+        showAlert(cardErrorTexts[error.code] ?? "Please check your card details.")
+    case .failure(let error):
+        showAlert(error.localizedDescription)
     }
 }
 ```

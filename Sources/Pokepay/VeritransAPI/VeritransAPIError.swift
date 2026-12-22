@@ -26,3 +26,16 @@ public enum VeritransAPIError: Error {
         }
     }
 }
+
+extension VeritransAPIError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .invalidJSON(let error):
+            return error.localizedDescription
+        case .unknownError(let statusCode, let error):
+            return serverErrorDescription(message: error.message, statusCode: statusCode)
+        case .clientError(let statusCode, let error), .serverError(let statusCode, let error):
+            return serverErrorDescription(message: error.message, statusCode: statusCode)
+        }
+    }
+}
