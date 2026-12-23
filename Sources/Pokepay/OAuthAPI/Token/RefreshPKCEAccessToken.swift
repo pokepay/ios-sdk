@@ -1,0 +1,32 @@
+import APIKit
+
+public extension OAuthAPI.Token {
+    struct RefreshPKCEAccessToken: OAuthAPIRequest {
+        public let grantType: String = "refresh_token"
+        public let refreshToken: String
+        public let clientId: String
+
+        public typealias Response = AccessToken
+
+        public init(refreshToken: String, clientId: String) {
+            self.refreshToken = refreshToken
+            self.clientId = clientId
+        }
+
+        public var method: HTTPMethod {
+            return .post
+        }
+
+        public var path: String {
+            return "/oauth/token"
+        }
+
+        public var parameters: Any? {
+            return [
+              "refresh_token": refreshToken,
+              "grant_type": grantType,
+              "client_id": clientId
+            ]
+        }
+    }
+}

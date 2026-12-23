@@ -701,6 +701,12 @@
 		B415E57B21BA3936009843DB /* PokeregiTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B415E57A21BA3936009843DB /* PokeregiTests.swift */; };
 		B4D4447C21BAA74D00353BBE /* Pokepay.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DF86A17C216F637600FCD979 /* Pokepay.framework */; };
 		DFB910EB230CF47B0065FE07 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DFB910EA230CF47B0065FE07 /* Security.framework */; };
+		8EB0B641CFDE8920AFB5FC24 /* PKCE.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA5A2BC853DE6F135447612 /* PKCE.swift */; };
+		BFD203CDA45EEEC9ED8752CA /* PKCE.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA5A2BC853DE6F135447612 /* PKCE.swift */; };
+		EA06E5B8C86021166C35A398 /* ExchangeAuthCodeWithPKCE.swift in Sources */ = {isa = PBXBuildFile; fileRef = 824A05178386FD5ECBF61315 /* ExchangeAuthCodeWithPKCE.swift */; };
+		24CA074CCEA969F57E584B61 /* ExchangeAuthCodeWithPKCE.swift in Sources */ = {isa = PBXBuildFile; fileRef = 824A05178386FD5ECBF61315 /* ExchangeAuthCodeWithPKCE.swift */; };
+		AE3EB1836689C08F8F64153E /* RefreshPKCEAccessToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9215334714B718A71D919625 /* RefreshPKCEAccessToken.swift */; };
+		F4FFA9C0C9F42EB03A0BD43F /* RefreshPKCEAccessToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9215334714B718A71D919625 /* RefreshPKCEAccessToken.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -1081,6 +1087,9 @@
 		DF6B2F1F216F4678007E2B4C /* LICENSE.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = LICENSE.txt; sourceTree = "<group>"; };
 		DF86A17C216F637600FCD979 /* Pokepay.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pokepay.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		DFB910EA230CF47B0065FE07 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		EEA5A2BC853DE6F135447612 /* PKCE.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PKCE.swift; sourceTree = "<group>"; };
+		824A05178386FD5ECBF61315 /* ExchangeAuthCodeWithPKCE.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExchangeAuthCodeWithPKCE.swift; sourceTree = "<group>"; };
+		9215334714B718A71D919625 /* RefreshPKCEAccessToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefreshPKCEAccessToken.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1662,6 +1671,8 @@
 				4443E7992FB1C0C7003A4EB9 /* TokenExchange.swift */,
 				4A6A880F2EA21AAE0055A132 /* ExchangeAuthCode.swift */,
 				4A6A88102EA21AAE0055A132 /* RefreshAccessToken.swift */,
+				824A05178386FD5ECBF61315 /* ExchangeAuthCodeWithPKCE.swift */,
+				9215334714B718A71D919625 /* RefreshPKCEAccessToken.swift */,
 			);
 			path = Token;
 			sourceTree = "<group>";
@@ -1810,6 +1821,7 @@
 				4A6A88592EA21AAE0055A132 /* MessagingAPI.swift */,
 				4A6A885A2EA21AAE0055A132 /* OAuthAPI.swift */,
 				4A6A885B2EA21AAE0055A132 /* Parameters.swift */,
+				EEA5A2BC853DE6F135447612 /* PKCE.swift */,
 				4A6A885C2EA21AAE0055A132 /* Pokepay.swift */,
 				4A6A885D2EA21AAE0055A132 /* RequestProxy.swift */,
 				4A6A885E2EA21AAE0055A132 /* SDKVersion.swift */,
@@ -2001,6 +2013,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BFD203CDA45EEEC9ED8752CA /* PKCE.swift in Sources */,
+				24CA074CCEA969F57E584B61 /* ExchangeAuthCodeWithPKCE.swift in Sources */,
+				F4FFA9C0C9F42EB03A0BD43F /* RefreshPKCEAccessToken.swift in Sources */,
 				440E00CB2F99C55600751068 /* CvsAuthorization.swift in Sources */,
 				440E00CC2F99C55600751068 /* PaginatedCvsAuthorizations.swift in Sources */,
 				B415E57B21BA3936009843DB /* PokeregiTests.swift in Sources */,
@@ -2355,6 +2370,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 0;
 			files = (
+				8EB0B641CFDE8920AFB5FC24 /* PKCE.swift in Sources */,
+				EA06E5B8C86021166C35A398 /* ExchangeAuthCodeWithPKCE.swift in Sources */,
+				AE3EB1836689C08F8F64153E /* RefreshPKCEAccessToken.swift in Sources */,
 				4A6A88612EA21AAE0055A132 /* GetPrivateMoneyCoupons.swift in Sources */,
 				4A6A88622EA21AAE0055A132 /* PrivateMoney.swift in Sources */,
 				4A6A88632EA21AAE0055A132 /* BankAPIRequest.swift in Sources */,

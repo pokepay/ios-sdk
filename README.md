@@ -46,7 +46,7 @@ client.scanToken("https://www.pokepay.jp/cashtrays/dc204118-9e3b-493c-b396-b9259
 
 ## Environments
 
-Pokepay APIs have multiple server environments for isolation between development ones and production ones. `Pokepay.Client` (and `Pokepay.OAuthClient`) takes `:env` argument to switch which environment to use.
+Pokepay APIs have multiple server environments for isolation between development ones and production ones. `Pokepay.Client` (and `Pokepay.OAuthClient` / `Pokepay.PKCEOAuthClient`) takes `:env` argument to switch which environment to use.
 
 ```swift
 // Sandbox (default)
@@ -59,7 +59,66 @@ let client = Pokepay.Client(accessToken: "ZhwMsfoAyWZMGrCAKrrofmwYHV82GkUcf3kYSZ
 
 ## Authorization
 
-Pokepay API provides OAuth authentication for third-party applications.
+Pokepay API provides OAuth authentication for third-party applications. The SDK supports two ways to log users in:
+
+- **PKCE** (`Pokepay.PKCEOAuthClient`): no client secret. Use this in apps. A client secret shipped inside an app can be extracted from the binary, and whoever holds it can act as your OAuth client.
+- **Client secret** (`Pokepay.OAuthClient`): the original flow. It keeps working as before so existing apps need no changes, but new apps should use PKCE.
+
+### Authorization with PKCE
+
+Before you start:
+
+- The OAuth client must be registered as a PKCE client on the Pokepay side. `PKCEOAuthClient` never sends a client secret.
+- The redirect URI must have a scheme and a host, like `myapp://oauth/callback`. One without a host, like `com.example.app:/callback`, is rejected.
+- `redirectUri` is optional, because Pokepay always redirects to the registered URI. If you pass it, it must be exactly the registered value.
+
+1. Create an authorization request, and keep it until the callback arrives.
+
+```swift
+let oauth = Pokepay.PKCEOAuthClient(clientId: clientId, redirectUri: "myapp://oauth/callback", env: .production)
+let request = oauth.createAuthorizationRequest()
+// request.url => https://www.pokepay.jp/oauth/authorize?client_id=xxxxxxxxxxx&response_type=code&code_challenge=...&code_challenge_method=S256&state=...&redirect_uri=myapp%3A%2F%2Foauth%2Fcallback
+```
+
+The SDK does not keep the request: the app holds the `PKCEAuthorizationRequest`, which carries the `state` and `codeVerifier` needed after the callback. If your app may be terminated while the user is in the browser, save it (it is `Codable`) and restore it when the callback arrives. It contains the code verifier, so store it as carefully as a token and discard it once the token is issued.
+
+2. Open `request.url` in a browser session and wait for the user to authorize your app.
+3. Pass the callback URL to `request.authorizationCode(from:)`. It checks that the callback belongs to this request and returns the authorization code, or throws a `PKCECallbackError`.
+4. Exchange the authorization code and the code verifier for an access token.
+
+For example, with `ASWebAuthenticationSession`:
+
+```swift
+import AuthenticationServices
+import Pokepay
+
+let session = ASWebAuthenticationSession(url: URL(string: request.url)!, callbackURLScheme: "myapp") { callbackUrl, error in
+    guard let callbackUrl = callbackUrl else {
+        return  // The user canceled, or the session failed with `error`.
+    }
+    do {
+        let code = try request.authorizationCode(from: callbackUrl)
+        oauth.getAccessToken(code: code, codeVerifier: request.codeVerifier) { result in
+            switch result {
+            case .success(let accessToken):
+                print(accessToken)
+            case .failure(let error):
+                print(error)
+            }
+        }
+    } catch PKCECallbackError.accessDenied {
+        print("The user declined.")
+    } catch {
+        print(error)  // .stateMismatch, .missingCode or .authorizationError("...")
+    }
+}
+session.presentationContextProvider = self  // An ASWebAuthenticationPresentationContextProviding
+session.start()
+```
+
+A PKCE client cannot redeem delegation codes (`OAuthAPI.Token.ExchangeDelegationCode`) or use token exchange (`OAuthAPI.Token.TokenExchange`): both need a client secret, so `PKCEOAuthClient` offers neither.
+
+### Authorization with a client secret
 
 1. Open Authorization URL in Web browser (like Safari or WKWebView)
 
@@ -84,7 +143,7 @@ Every access tokens will be expired. The term is 30 days now, however, it could 
 
 For avoiding reauthentication with OAuth every time, Pokepay returns a refresh token for each access token responses, at a field `refreshToken` in `AccessToken` objects. As `OAuthClient` doesn't store it automatically, storing it at any secure place (like KeyChain) is recommended.
 
-`OAuthClient#refreshAccessToken` is the function to issue another access token with a refresh token:
+`OAuthClient#refreshAccessToken` (and `PKCEOAuthClient#refreshAccessToken`) is the function to issue another access token with a refresh token:
 
 ```swift
 oauth.refreshAccessToken(refreshToken: accessToken.refreshToken)
@@ -142,6 +201,39 @@ Exchange authorization code, a string in redirection URL, with an access token.
 ### [Method] OAuthClient.refreshAccessToken(refreshToken: String)
 
 Issue a new access token with a refresh token.
+
+### [Class] Pokepay.PKCEOAuthClient
+
+#### Options
+
+- `clientId` (String): OAuth client ID of a client registered as PKCE
+- `redirectUri` (String?): The registered redirect URI. Optional; when given, it is sent with the authorization and token requests and must match the registered value exactly.
+- `env` (Environment Enum): A enum value to specify which environment to use.
+
+### [Method] PKCEOAuthClient.createAuthorizationRequest(contact: String? = nil) -> PKCEAuthorizationRequest
+
+Create a `PKCEAuthorizationRequest` with a fresh code verifier and state. Open its `url` with a browser.
+
+### [Method] PKCEOAuthClient.getAccessToken(code: String, codeVerifier: String)
+
+Exchange authorization code, taken from the callback URL with `PKCEAuthorizationRequest.authorizationCode(from:)`, with an access token. Pass the `codeVerifier` of the same `PKCEAuthorizationRequest`.
+
+### [Method] PKCEOAuthClient.refreshAccessToken(refreshToken: String)
+
+Issue a new access token with a refresh token.
+
+### [Struct] PKCEAuthorizationRequest
+
+What the app keeps between opening the browser and receiving the callback: `url`, `state`, `codeVerifier` and `redirectUri` (all `String`, `redirectUri` optional). It is `Codable` and can be rebuilt with `PKCEAuthorizationRequest(url:state:codeVerifier:redirectUri:)`.
+
+### [Method] PKCEAuthorizationRequest.authorizationCode(from callbackUrl: URL) throws -> String
+
+Return the authorization code in the callback URL, or throw a `PKCECallbackError`:
+
+- `.accessDenied`: The user declined.
+- `.authorizationError(String)`: Pokepay reported another error, such as `invalid_request`.
+- `.stateMismatch`: The callback's `state` is missing or differs from the request's. Do not use the callback.
+- `.missingCode`: The callback has no authorization code.
 
 ## Send requests with Request objects
 
