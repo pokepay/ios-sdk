@@ -378,6 +378,91 @@ public struct Pokepay {
         }
     }
     
+    /**
+     OAuth client that logs users in with PKCE, so that no client secret has to ship inside the app.
+     Separate from `OAuthClient` so the flows can't be mixed by passing or omitting one argument. No delegation-code redemption or token exchange: both need a client secret.
+     */
+    public struct PKCEOAuthClient {
+        let clientId: String
+        let redirectUri: String?
+        let env: Env
+
+        public var wwwBaseURL: URL {
+            switch env {
+            case .production:
+                return URL(string: "https://www.pokepay.jp")!
+            default:
+                return URL(string: "https://www-\(env.rawValue).pokepay.jp")!
+            }
+        }
+
+        public init(clientId: String, redirectUri: String? = nil, env: Env = .development) {
+            self.clientId = clientId
+            self.redirectUri = redirectUri
+            self.env = env
+        }
+
+        public func createAuthorizationRequest(contact: String? = nil) -> PKCEAuthorizationRequest {
+            return makeAuthorizationRequest(contact: contact,
+                                            codeVerifier: PKCE.randomURLSafeString(),
+                                            state: PKCE.randomURLSafeString())
+        }
+
+        func makeAuthorizationRequest(contact: String?, codeVerifier: String, state: String) -> PKCEAuthorizationRequest {
+            var url = "\(wwwBaseURL)/oauth/authorize?client_id=\(clientId)&response_type=code"
+                + "&code_challenge=\(PKCE.codeChallenge(for: codeVerifier))&code_challenge_method=S256&state=\(state)"
+            if let redirectUri = redirectUri {
+                url += "&redirect_uri=\(PKCEOAuthClient.percentEncoded(redirectUri))"
+            }
+            if let contact = contact {
+                url += "&contact=\(PKCEOAuthClient.percentEncoded(contact))"
+            }
+            return PKCEAuthorizationRequest(url: url, state: state, codeVerifier: codeVerifier, redirectUri: redirectUri)
+        }
+
+        public func getAccessToken(code: String, codeVerifier: String,
+                                   handler: @escaping (Result<AccessToken, PokepayError>) -> Void = { _ in }) {
+            send(exchangeAuthCodeRequest(code: code, codeVerifier: codeVerifier), handler: handler)
+        }
+
+        func exchangeAuthCodeRequest(code: String, codeVerifier: String) -> OAuthAPI.Token.ExchangeAuthCodeWithPKCE {
+            return OAuthAPI.Token.ExchangeAuthCodeWithPKCE(code: code, clientId: clientId, codeVerifier: codeVerifier, redirectUri: redirectUri)
+        }
+
+        public func refreshAccessToken(refreshToken: String,
+                                       handler: @escaping (Result<AccessToken, PokepayError>) -> Void = { _ in }) {
+            send(OAuthAPI.Token.RefreshPKCEAccessToken(refreshToken: refreshToken, clientId: clientId), handler: handler)
+        }
+
+        // RFC 3986 unreserved characters only: `CharacterSet.alphanumerics`, which `OAuthClient` uses, leaves non-ASCII letters unencoded.
+        private static func percentEncoded(_ value: String) -> String {
+            let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+            guard let encoded = value.addingPercentEncoding(withAllowedCharacters: unreserved) else {
+                preconditionFailure("Cannot percent-encode \(value)")
+            }
+            return encoded
+        }
+
+        private func send<T: APIKit.Request>(_ request: T, handler: @escaping (Result<T.Response, PokepayError>) -> Void) {
+            let request = OAuthEnvRequest(request: request, endpoint: wwwBaseURL)
+            Session.send(request) { result in
+                switch result {
+                case .success(let data):
+                    handler(.success(data))
+                case .failure(let error):
+                    switch error {
+                    case .connectionError(let error):
+                        handler(.failure(PokepayError.connectionError(error)))
+                    case .requestError(let error):
+                        handler(.failure(PokepayError.requestError(error)))
+                    case .responseError(let error):
+                        handler(.failure(PokepayError.responseError(error)))
+                    }
+                }
+            }
+        }
+    }
+
     public struct VeritransClient {
         // Requests carry raw card numbers, so they must not be persisted to Cache.db via the
         // shared URLCache. Scoped to this client so Bank API requests keep their caching.
